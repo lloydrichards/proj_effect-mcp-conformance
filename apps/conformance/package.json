@@ -15,9 +15,9 @@
     "effect-mcp-conformance": "dist/index.js"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.1.4",
+    "@effect/platform-bun": "4.1.7",
     "@repo/mcp-fixture": "workspace:*",
-    "effect": "4.1.4",
+    "effect": "4.1.7",
     "effect-boxes": "^0.18.1"
   },
   "devDependencies": {

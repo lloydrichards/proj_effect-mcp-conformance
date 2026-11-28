@@ -11,7 +11,7 @@ describe("matrix commands", () => {
   it("partitions all implementations into client and server selections", () => {
     const clients = selectScenarios("client");
     const servers = selectScenarios("server");
-    expect(clients).toHaveLength(20);
+    expect(clients).toHaveLength(21);
     expect(clients.every((scenario) => scenario.direction === "client")).toBe(
       true,
     );
@@ -24,7 +24,7 @@ describe("matrix commands", () => {
         (count, scenario) => count + scenario.protocolVersions.length,
         0,
       ),
-    ).toBe(26);
+    ).toBe(27);
   });
 
   it("accepts an exact variant or an upstream name with an implementation", () => {

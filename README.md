@@ -13,7 +13,7 @@ one implementation without changing its official scenario name.
 
 ## Published baseline
 
-The workspace pins published Effect `4.1.4` and conformance
+The workspace pins published Effect `4.1.7` and conformance
 `0.2.0-alpha.12`. Skills fixtures use `McpServer.skill` to register the
 extension, its methods, and its resources. Tasks fixtures remain on separate
 PR #5.
@@ -125,20 +125,20 @@ bun run conformance:client client-tools-call-III
 ```
 
 The command builds each selected entrypoint into its own Bun bundle and
-launches it against the official runner's HTTP test servers. Eight scenarios
-have 26 applicable implementation/protocol combinations across
+launches it against the official runner's HTTP test servers. Nine scenarios
+have 27 applicable implementation/protocol combinations across
 `2025-11-25` and `2026-07-28`:
 
 | Implementation | Public API path                                                      | Combinations |
 | -------------- | -------------------------------------------------------------------- | ------------ |
-| `direct`       | Scoped `McpClient.http` and `McpClient.make`, list/call methods      | 10           |
+| `direct`       | Scoped `McpClient.http` and `McpClient.make`, list/call methods      | 11           |
 | `layer`        | `McpClient.layerHttp`, concurrent tool, prompt, and resource probes  | 10           |
 | `toolkit`      | `McpClient.toolkit` with prefixed tool names and model-tool dispatch | 6            |
 
 Each independent entrypoint lives in `scenarios/client-*/src/index.ts`, with
 its own workspace package. The unsuffixed fixture uses direct constructors,
 `-II` uses Layers, and `-III` uses toolkit dispatch where applicable. These
-20 apps preserve the eight official scenarios and 26 protocol combinations.
+21 apps cover nine official scenarios and 27 protocol combinations.
 [`apps/conformance/src/matrix/scenarios.ts`](./apps/conformance/src/matrix/scenarios.ts) maps each local
 name to the exact upstream scenario and its supported protocols. Shared runner
 configuration lives in `packages/mcp-fixture/src/client.ts`. Discovery returns complete arrays, and prompt retrieval uses
@@ -146,10 +146,9 @@ a discovered prompt definition. The standard-header scenario exercises tool
 calls, resource reads, and prompt retrieval. The toolkit variant checks tool
 calls, JSON Schema preservation, and custom parameter headers.
 
-The reduced client exposes tools, prompts, and resources. Elicitation defaults,
-MRTR request state, generic requests, and discovery streams are no longer in
-this matrix because their public client APIs were removed. Unsupported
-selections fail explicitly.
+The SEP-2322 scenario verifies that a tool call retry sends back the original
+`requestState` after an `InputRequired` response. Run it on its own with
+`bun run conformance:client sep-2322-client-request-state`.
 
 Each run saves the bundle, build log, environment metadata, runner logs,
 raw checks, and `summary.json` under `.cache/conformance/<timestamp>-client/`.
