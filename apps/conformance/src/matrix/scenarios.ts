@@ -84,6 +84,14 @@ export const matrixScenarios: ReadonlyArray<MatrixScenario> = [
     entrypoint: entrypointFor(scenario),
   })),
   ...clientScenarios,
+  {
+    name: "client-sep-2322-request-state",
+    direction: "client",
+    implementation: "direct",
+    conformanceName: "sep-2322-client-request-state",
+    protocolVersions: modernProtocol,
+    entrypoint: "scenarios/client-sep-2322-request-state/src/index.ts",
+  },
 ];
 
 export type MatrixSelection = "all" | "client" | "server";
