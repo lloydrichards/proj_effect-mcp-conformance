@@ -33,6 +33,22 @@ const TriggerToolChangeTool = new McpSchema.Tool({
   inputSchema: { type: "object" },
 });
 
+const TriggerPromptChangeTool = new McpSchema.Tool({
+  name: "test_trigger_prompt_change",
+  description: "Adds a prompt while the checker listens for prompt changes.",
+  inputSchema: { type: "object" },
+});
+
+const InitialPrompt = McpServer.registerPrompt({
+  name: "initial_prompt",
+  content: () => Effect.succeed("Available at discovery."),
+});
+
+const DynamicPrompt = McpServer.registerPrompt({
+  name: "dynamic_prompt",
+  content: () => Effect.succeed("Added after discovery."),
+});
+
 const DynamicTestTool = new McpSchema.Tool({
   name: "dynamic_test_tool",
   description: "A tool added during the list-change probe.",
@@ -70,6 +86,17 @@ const dynamicTestHandler = () =>
 const ServerStatelessRegistration = Layer.effectDiscard(
   Effect.gen(function* () {
     const mcp = yield* McpServer.McpServer;
+
+    yield* InitialPrompt;
+    yield* mcp.addTool({
+      tool: TriggerPromptChangeTool,
+      annotations: Context.empty(),
+      handle: () =>
+        DynamicPrompt.pipe(
+          Effect.provideService(McpServer.McpServer, mcp),
+          Effect.as(textResult("Prompt list changed")),
+        ),
+    });
 
     yield* mcp.addTool({
       tool: MissingCapabilityTool,

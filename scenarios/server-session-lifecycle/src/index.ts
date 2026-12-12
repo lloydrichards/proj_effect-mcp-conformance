@@ -12,6 +12,7 @@ const ScenarioLive = Effect.map(
       version: "0.1.0",
       path: "/mcp",
       protocols,
+      allowSessionTermination: true,
       allowedOrigins,
     }),
 ).pipe(Layer.unwrap);

@@ -1,38 +1,28 @@
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
-import { Context, Effect, Layer } from "effect";
-import { McpSchema, McpServer } from "effect/ai";
+import { Effect, Layer, Schema } from "effect";
+import { McpServer, Tool, Toolkit } from "effect/ai";
 import { HttpRouter, HttpServer } from "effect/http";
 import { McpProtocolConfig, McpServerConfig } from "@repo/mcp-fixture";
 import { whitePixelPng } from "@repo/mcp-fixture/media";
 
-const ImageContentTool = new McpSchema.Tool({
-  name: "test_image_content",
+const ImageContentTool = Tool.make("test_image_content", {
   description: "Returns a PNG image.",
-  inputSchema: { type: "object" },
+  parameters: Tool.EmptyParams,
+  success: Schema.Uint8ArrayFromBase64,
 });
 
-const imageContentHandler = () =>
-  Effect.succeed(
-    new McpSchema.CallToolResult({
-      content: [
-        {
-          type: "image",
-          data: whitePixelPng,
-          mimeType: "image/png",
-        },
-      ],
-    }),
-  );
+const ImageContentToolkit = Toolkit.make(ImageContentTool);
+const ImageContentHandlers = ImageContentToolkit.toLayer({
+  test_image_content: () => Effect.succeed(whitePixelPng),
+});
 
-const ImageContentRegistration = Layer.effectDiscard(
-  McpServer.McpServer.use((mcp) =>
-    mcp.addTool({
-      tool: ImageContentTool,
-      annotations: Context.empty(),
-      handle: imageContentHandler,
-    }),
-  ),
-);
+const ImageContentFeatures = McpServer.toolkit(ImageContentToolkit, {
+  content: {
+    test_image_content: (data) => [
+      { type: "image", data, mimeType: "image/png" },
+    ],
+  },
+}).pipe(Layer.provide(ImageContentHandlers));
 
 const McpHttpLive = Effect.map(
   McpProtocolConfig,
@@ -46,9 +36,7 @@ const McpHttpLive = Effect.map(
     }),
 ).pipe(Layer.unwrap);
 
-const ScenarioLive = ImageContentRegistration.pipe(
-  Layer.provideMerge(McpHttpLive),
-);
+const ScenarioLive = ImageContentFeatures.pipe(Layer.provideMerge(McpHttpLive));
 
 const MainLive = ScenarioLive.pipe(
   HttpRouter.serve,

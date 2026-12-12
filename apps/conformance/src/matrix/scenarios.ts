@@ -8,6 +8,7 @@ export interface MatrixScenario {
   readonly protocolVersions: ReadonlyArray<ProtocolVersion>;
   readonly entrypoint: string;
   readonly implementation?: string;
+  readonly extension?: string;
 }
 
 const bothProtocols: ReadonlyArray<ProtocolVersion> = [
@@ -22,11 +23,11 @@ const baseScenarios: ReadonlyArray<{
   protocolVersions: ReadonlyArray<ProtocolVersion>;
   toolkit?: boolean;
 }> = [
-  { name: "initialize", protocolVersions: ["2025-11-25"] },
+  { name: "initialize", protocolVersions: ["2025-06-18", "2025-11-25"] },
   {
     name: "tools-call",
     conformanceName: "tools_call",
-    protocolVersions: bothProtocols,
+    protocolVersions: ["2025-06-18", ...bothProtocols],
     toolkit: true,
   },
   {
@@ -92,6 +93,20 @@ export const matrixScenarios: ReadonlyArray<MatrixScenario> = [
     protocolVersions: modernProtocol,
     entrypoint: "scenarios/client-sep-2322-request-state/src/index.ts",
   },
+  ...["no-prefetch", "verify-digest", "verify-size", "verify-frontmatter"].map(
+    (check): MatrixScenario => {
+      const name = `client-sep-2640-${check}`;
+      return {
+        name,
+        direction: "client",
+        implementation: "direct",
+        conformanceName: `sep-2640-client-${check}`,
+        extension: "io.modelcontextprotocol/skills",
+        protocolVersions: modernProtocol,
+        entrypoint: `scenarios/${name}/src/index.ts`,
+      };
+    },
+  ),
 ];
 
 export type MatrixSelection = "all" | "client" | "server";

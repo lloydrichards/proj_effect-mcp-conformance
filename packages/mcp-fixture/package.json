@@ -7,14 +7,15 @@
     ".": "./src/server.ts",
     "./media": "./src/media.ts",
     "./request-state": "./src/request-state.ts",
-    "./client": "./src/client.ts"
+    "./client": "./src/client.ts",
+    "./skills-client": "./src/skills-client.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.1.7",
-    "effect": "4.1.7"
+    "@effect/platform-bun": "4.2.1",
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "@repo/config-typescript": "workspace:*",

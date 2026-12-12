@@ -227,9 +227,9 @@ export const run = Command.make(
         mkdirSync(outputRoot, { recursive: true });
         const outputDirectory = mkdtempSync(join(outputRoot, "run-"));
         const exitCode = yield* ChildProcess.make(
-          "bunx",
+          "bun",
           [
-            "@modelcontextprotocol/conformance",
+            "node_modules/@modelcontextprotocol/conformance/dist/index.js",
             "server",
             "--url",
             url,
@@ -237,10 +237,15 @@ export const run = Command.make(
             conformanceNameFor(scenarioDefinition),
             "--output-dir",
             outputDirectory,
-            ...(expectedProtocol === "2026-07-28"
-              ? ["--spec-version", expectedProtocol]
+            // The CLI has no 2024 wire schema. The probe verifies that adapter.
+            ...(expectedProtocol === "2024-11-05"
+              ? []
+              : ["--spec-version", expectedProtocol]),
+            // The matrix also exercises pre-June behavior on the March adapter.
+            ...(scenarioDefinition.extension !== undefined ||
+            expectedProtocol === "2025-03-26"
+              ? ["--force"]
               : []),
-            ...(scenarioDefinition.extension === undefined ? [] : ["--force"]),
             ...(Option.getOrElse(verbose, () => false) ? ["--verbose"] : []),
           ],
           {

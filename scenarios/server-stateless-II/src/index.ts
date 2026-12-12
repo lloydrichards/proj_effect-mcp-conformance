@@ -27,7 +27,22 @@ const contracts = {
     description: "Adds a tool so subscribers receive tools/list_changed.",
     inputSchema: { type: "object" },
   }),
+  triggerPrompt: new McpSchema.Tool({
+    name: "test_trigger_prompt_change",
+    description: "Adds a prompt while the checker listens for prompt changes.",
+    inputSchema: { type: "object" },
+  }),
 };
+
+const InitialPrompt = McpServer.registerPrompt({
+  name: "initial_prompt",
+  content: () => Effect.succeed("Available at discovery."),
+});
+
+const DynamicPrompt = McpServer.registerPrompt({
+  name: "dynamic_prompt",
+  content: () => Effect.succeed("Added after discovery."),
+});
 
 const DynamicTestTool = Tool.make("dynamic_test_tool", {
   description: "A tool added during the list-change probe.",
@@ -43,6 +58,16 @@ const DynamicHandlers = DynamicToolkit.toLayer({
 const DynamicRegistryRegistration = Layer.effectDiscard(
   McpServer.McpServer.use((mcp) =>
     Effect.gen(function* () {
+      yield* InitialPrompt;
+      yield* mcp.addTool({
+        tool: contracts.triggerPrompt,
+        annotations: Context.empty(),
+        handle: () =>
+          DynamicPrompt.pipe(
+            Effect.provideService(McpServer.McpServer, mcp),
+            Effect.as(textResult("Prompt list changed")),
+          ),
+      });
       yield* mcp.addTool({
         tool: contracts.missingCapability,
         annotations: Context.empty(),

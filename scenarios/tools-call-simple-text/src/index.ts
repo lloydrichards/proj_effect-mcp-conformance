@@ -1,35 +1,23 @@
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
-import { Context, Effect, Layer } from "effect";
-import { McpSchema, McpServer } from "effect/ai";
+import { Effect, Layer, Schema } from "effect";
+import { McpServer, Tool, Toolkit } from "effect/ai";
 import { HttpRouter, HttpServer } from "effect/http";
 import { McpProtocolConfig, McpServerConfig } from "@repo/mcp-fixture";
 
-const SimpleTextTool = new McpSchema.Tool({
-  name: "test_simple_text",
+const SimpleTextTool = Tool.make("test_simple_text", {
   description: "Returns test text.",
-  inputSchema: { type: "object" },
+  parameters: Tool.EmptyParams,
+  success: Schema.String,
 });
 
-const simpleTextHandler = () =>
-  Effect.succeed(
-    new McpSchema.CallToolResult({
-      content: [
-        {
-          type: "text",
-          text: "This is a simple text response for testing.",
-        },
-      ],
-    }),
-  );
+const SimpleTextToolkit = Toolkit.make(SimpleTextTool);
+const SimpleTextHandlers = SimpleTextToolkit.toLayer({
+  test_simple_text: () =>
+    Effect.succeed("This is a simple text response for testing."),
+});
 
-const SimpleTextRegistration = Layer.effectDiscard(
-  McpServer.McpServer.use((mcp) =>
-    mcp.addTool({
-      tool: SimpleTextTool,
-      annotations: Context.empty(),
-      handle: simpleTextHandler,
-    }),
-  ),
+const SimpleTextFeatures = McpServer.toolkit(SimpleTextToolkit).pipe(
+  Layer.provide(SimpleTextHandlers),
 );
 
 const McpHttpLive = Effect.map(
@@ -44,9 +32,7 @@ const McpHttpLive = Effect.map(
     }),
 ).pipe(Layer.unwrap);
 
-const ScenarioLive = SimpleTextRegistration.pipe(
-  Layer.provideMerge(McpHttpLive),
-);
+const ScenarioLive = SimpleTextFeatures.pipe(Layer.provideMerge(McpHttpLive));
 
 const MainLive = ScenarioLive.pipe(
   HttpRouter.serve,

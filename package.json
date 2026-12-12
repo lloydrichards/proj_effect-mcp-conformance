@@ -12,7 +12,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "test": "vp run -r test",
-    "conformance:list": "bunx @modelcontextprotocol/conformance list --server",
+    "conformance:list": "conformance list",
     "conformance:scenario": "bun run --cwd=apps/conformance start -- run",
     "conformance:all": "bun run --cwd=apps/conformance start -- all",
     "conformance:inspect": "bun run --cwd=apps/conformance start -- inspect",

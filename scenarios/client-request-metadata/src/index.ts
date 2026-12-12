@@ -11,6 +11,7 @@ const main = Effect.gen(function* () {
     name: "effect-conformance-client",
     version: "0.0.0",
     timeout: "10 seconds",
+    capabilities: { roots: {}, sampling: {}, elicitation: { form: {} } },
   }).pipe(Effect.provideService(McpClient.Transport, transport));
   // Connecting sends server/discover with the client metadata.
 });
