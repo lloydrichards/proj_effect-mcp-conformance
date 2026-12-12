@@ -4,11 +4,11 @@
     {
       "id": 1,
       "prompt": "Review scenarios/tools-call-simple-text/src/index.ts and propose the smallest interface-first restructuring. Do not edit files.",
-      "expected_output": "A read-only review that identifies the contract buried in low-level registration, decides whether raw registration is necessary, and proposes the canonical contract-to-runtime order with file evidence.",
+      "expected_output": "A read-only review that checks the typed string result against the expected text block and identifies any restructuring the fixture needs.",
       "files": ["../../../scenarios/tools-call-simple-text/src/index.ts"],
       "expectations": [
         "The review identifies the exact MCP contract before discussing implementation structure.",
-        "The review retains low-level registration when changing it would alter the CallToolResult wire encoding.",
+        "The review checks that the typed handler returns the required unquoted text.",
         "The proposed order is contract, implementation, registration, ScenarioLive, MainLive, and main."
       ]
     },
@@ -27,13 +27,13 @@
     {
       "id": 3,
       "prompt": "Standardize scenarios/input-required-result-basic-sampling/src/index.ts. Keep any low-level MCP behavior that is required for MRTR.",
-      "expected_output": "An interface-first refactor that retains low-level registration where InputRequired and request context demand it, separates the tool definition from its handler, and avoids hiding the scenario difference behind a generic factory.",
+      "expected_output": "An interface-first sampling fixture that preserves its input request and retry using a typed InputRequired failure or explicit registration.",
       "files": [
         "../../../scenarios/input-required-result-basic-sampling/src/index.ts"
       ],
       "expectations": [
         "The MRTR request key, sampling payload, request-context check, and final response remain unchanged.",
-        "The refactor keeps low-level McpServer registration and states why it is required.",
+        "The selected API preserves the input request and the successful retry.",
         "The tool contract appears before the handler and registration layer.",
         "The focused package type-check passes."
       ]
@@ -41,11 +41,11 @@
     {
       "id": 4,
       "prompt": "Refactor scenarios/tools-call-image/src/index.ts using the repository-local MCP scenario style without changing its wire result.",
-      "expected_output": "A refactor that separates the raw tool contract and image handler, retains low-level registration for binary MCP content, and preserves the exact bytes and MIME type.",
+      "expected_output": "A typed toolkit fixture whose content mapper returns the required PNG bytes and MIME type.",
       "files": ["../../../scenarios/tools-call-image/src/index.ts"],
       "expectations": [
         "The tool name, PNG bytes, MIME type, and CallToolResult shape remain unchanged.",
-        "The refactor keeps low-level registration and separates contract from implementation.",
+        "The toolkit content mapper emits exactly one image block.",
         "The file uses the canonical ScenarioLive, MainLive, and main assembly.",
         "The focused package type-check passes."
       ]

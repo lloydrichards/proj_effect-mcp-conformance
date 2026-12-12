@@ -1,10 +1,11 @@
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { Effect, Layer } from "effect";
-import { McpProtocol, McpServer } from "effect/ai";
+import { McpServer } from "effect/ai";
 import { HttpRouter, HttpServer } from "effect/http";
-import { McpServerConfig } from "@repo/mcp-fixture";
+import { McpProtocolConfig, McpServerConfig } from "@repo/mcp-fixture";
 
 const DnsRebindingProtectedServer = Effect.gen(function* () {
+  const { protocols } = yield* McpProtocolConfig;
   const { address } = yield* HttpServer.HttpServer;
   if (!("port" in address))
     return yield* Effect.die(
@@ -14,7 +15,7 @@ const DnsRebindingProtectedServer = Effect.gen(function* () {
     name: "Effect MCP fixture: dns-rebinding-protection",
     version: "0.1.0",
     path: "/mcp",
-    protocols: [McpProtocol.v2026_07_28, McpProtocol.v2025_11_25],
+    protocols,
     allowedOrigins: [
       `http://localhost:${address.port}`,
       `http://127.0.0.1:${address.port}`,

@@ -3,7 +3,7 @@ import {
   supportedProtocolVersions,
   type ProtocolVersion,
 } from "@repo/mcp-fixture";
-import { classifyResult } from "./results";
+import { classifyResult, reportedClientExitCode } from "./results";
 import { selectScenarios } from "./scenarios";
 import { formatTable } from "./table";
 
@@ -11,7 +11,7 @@ describe("matrix commands", () => {
   it("partitions all implementations into client and server selections", () => {
     const clients = selectScenarios("client");
     const servers = selectScenarios("server");
-    expect(clients).toHaveLength(21);
+    expect(clients).toHaveLength(25);
     expect(clients.every((scenario) => scenario.direction === "client")).toBe(
       true,
     );
@@ -24,7 +24,7 @@ describe("matrix commands", () => {
         (count, scenario) => count + scenario.protocolVersions.length,
         0,
       ),
-    ).toBe(27);
+    ).toBe(36);
   });
 
   it("accepts an exact variant or an upstream name with an implementation", () => {
@@ -44,9 +44,38 @@ describe("matrix commands", () => {
     expect(selectScenarios("server", "client-tools-call-III")).toEqual([]);
     expect(selectScenarios("client", "missing")).toEqual([]);
   });
+
+  it("selects the July Skills client by its official scenario name", () => {
+    expect(
+      selectScenarios("client", "sep-2640-client-verify-digest", "direct"),
+    ).toMatchObject([
+      {
+        name: "client-sep-2640-verify-digest",
+        extension: "io.modelcontextprotocol/skills",
+        protocolVersions: ["2026-07-28"],
+      },
+    ]);
+  });
 });
 
 describe("matrix results", () => {
+  it("fails a passing checker run when the client process failed", () => {
+    const checks = [{ id: "scenario-check", status: "SUCCESS" }] as const;
+    const log =
+      "Executing client: bun run fixture.js\n\nClient exited with code 1\n\nStderr:\nerror\n";
+    expect(classifyResult(0, false, checks, reportedClientExitCode(log))).toBe(
+      "FAIL",
+    );
+    expect(
+      classifyResult(
+        0,
+        false,
+        checks,
+        reportedClientExitCode("info: Client exited with code 1"),
+      ),
+    ).toBe("PASS");
+  });
+
   it.each([
     [0, false, ["SUCCESS"], "PASS"],
     [0, false, ["SKIPPED"], "SKIP"],

@@ -1,5 +1,5 @@
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
-import { Context, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { McpSchema, McpServer } from "effect/ai";
 import { HttpRouter, HttpServer } from "effect/http";
 import { McpProtocolConfig, McpServerConfig } from "@repo/mcp-fixture";
@@ -22,15 +22,11 @@ const simpleTextHandler = () =>
     }),
   );
 
-const SimpleTextRegistration = Layer.effectDiscard(
-  McpServer.McpServer.use((mcp) =>
-    mcp.addTool({
-      tool: SimpleTextTool,
-      annotations: Context.empty(),
-      handle: simpleTextHandler,
-    }),
-  ),
-);
+const SimpleTextSource = McpServer.toolSource({
+  list: Effect.succeed([SimpleTextTool]),
+  owns: (name) => name === SimpleTextTool.name,
+  call: simpleTextHandler,
+});
 
 // layerHttp builds these registrations when it acquires the endpoint.
 const ScenarioLive = Effect.map(
@@ -42,7 +38,7 @@ const ScenarioLive = Effect.map(
       path: "/mcp",
       protocols,
       allowedOrigins,
-      registrations: SimpleTextRegistration,
+      registrations: SimpleTextSource,
     }),
 ).pipe(Layer.unwrap);
 

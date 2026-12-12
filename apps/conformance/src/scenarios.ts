@@ -58,7 +58,7 @@ export const scenarios: ReadonlyArray<Scenario> = [
 
   {
     name: "server-sse-multiple-streams",
-    protocolVersions: ["2026-07-28"],
+    protocolVersions: ["2025-11-25", "2026-07-28"],
   },
   {
     name: "logging-set-level",
@@ -223,7 +223,7 @@ export const scenarios: ReadonlyArray<Scenario> = [
   },
   {
     name: "dns-rebinding-protection",
-    protocolVersions: ["2026-07-28"],
+    protocolVersions: ["2025-11-25", "2026-07-28"],
   },
   {
     name: "caching",
@@ -279,26 +279,20 @@ export const scenarios: ReadonlyArray<Scenario> = [
 export const scenarioNames = scenarios.map((scenario) => scenario.name);
 
 export const unavailableScenarios: Readonly<Record<string, string>> = {
-  "tasks-lifecycle":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-capability-negotiation":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-wire-fields":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-request-state-removal":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-mrtr-input":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-request-headers":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-dispatch-and-envelope":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-status-notifications":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-required-task-error":
-    "The fixture lives on the separate Tasks draft and is maintained separately from Skills coverage.",
-  "tasks-mrtr-composition":
-    "McpTasks.toolkit creates the task before running the handler. The public API cannot return InputRequired before creating a task and then escalate the final MRTR round to CreateTaskResult.",
+  ...Object.fromEntries(
+    [
+      "tasks-lifecycle",
+      "tasks-capability-negotiation",
+      "tasks-wire-fields",
+      "tasks-request-state-removal",
+      "tasks-mrtr-input",
+      "tasks-request-headers",
+      "tasks-dispatch-and-envelope",
+      "tasks-status-notifications",
+      "tasks-required-task-error",
+      "tasks-mrtr-composition",
+    ].map((name) => [name, "Published Effect has no McpTasks API."]),
+  ),
   "resources-subscribe":
     "McpServer.layerHttp does not expose resource subscription registration for the stateful adapters.",
   "resources-unsubscribe":

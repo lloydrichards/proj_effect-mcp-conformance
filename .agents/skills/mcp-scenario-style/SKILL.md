@@ -59,16 +59,18 @@ const SimpleTextFeatures = McpServer.toolkit(SimpleTextToolkit).pipe(
 
 The `Tool` and `Toolkit` declarations are the interface. The handler layer is the implementation. Keep them visually separate.
 
+A `Schema.String` success produces one MCP text block. For image or audio results, the `content` option of `McpServer.toolkit` maps the decoded success value to MCP content blocks. For a tool that pauses for input, declare `McpSchema.InputRequired` as its failure schema and read the retry through `McpSchema.McpRequestContext`.
+
+Use `McpServer.toolSource` when the scenario lists or dispatches tools dynamically.
+
 ### Wire-specific scenarios
 
 Use low-level `McpServer.McpServer` registration when the scenario needs behavior that the typed toolkit cannot express truthfully, including:
 
-- exact heterogeneous `CallToolResult` content
-- `InputRequired` and MRTR flows
-- raw request context or request state
+- result metadata or protocol errors that the toolkit cannot represent
+- prompt continuations that require a raw MRTR response
 - protocol-specific annotations
-- custom header schemas
-- dynamic registration
+- custom header schemas that require an explicit MCP descriptor
 - deliberately malformed or unusual wire values
 
 Low-level registration is an escape hatch, not a style failure. Still declare the MCP-facing contract before the implementation:

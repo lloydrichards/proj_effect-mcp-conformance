@@ -7,13 +7,18 @@ import {
 import { createHash } from "node:crypto";
 import {
   mkdirSync,
+  existsSync,
   readFileSync,
   writeFileSync,
   appendFileSync,
 } from "node:fs";
 import { join, relative } from "node:path";
 import { type MatrixScenario, type MatrixSelection } from "./scenarios";
-import { classifyResult, type CellStatus } from "./results";
+import {
+  classifyResult,
+  reportedClientExitCode,
+  type CellStatus,
+} from "./results";
 import { readChecks } from "../results";
 import { runProcess } from "./process";
 import { formatTable, type Row } from "./table";
@@ -63,6 +68,7 @@ export const runMatrix = (
       skipped: number;
       directory: string;
       exitCode: number | null;
+      clientExitCode: number | undefined;
     }> = [];
     const rows: Array<Row> = [];
     for (const scenario of scenarios) {
@@ -128,6 +134,7 @@ export const runMatrix = (
                 scenario.conformanceName,
                 "--spec-version",
                 protocol,
+                ...(scenario.extension === undefined ? [] : ["--force"]),
                 "--timeout",
                 String(timeout),
                 "--output-dir",
@@ -155,10 +162,15 @@ export const runMatrix = (
             }),
           ),
         );
+        const clientExitCode =
+          scenario.direction === "client" && existsSync(log)
+            ? reportedClientExitCode(readFileSync(log, "utf8"))
+            : undefined;
         const status = classifyResult(
           processResult.exitCode,
           processResult.timedOut,
           checks,
+          clientExitCode,
         );
         results[protocol] = status;
         cells.push({
@@ -170,6 +182,7 @@ export const runMatrix = (
           skipped: checks.filter((check) => check.status === "SKIPPED").length,
           directory,
           exitCode: processResult.exitCode,
+          clientExitCode,
         });
       }
       rows.push({ scenario: scenario.name, results });

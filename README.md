@@ -13,19 +13,23 @@ one implementation without changing its official scenario name.
 
 ## Published baseline
 
-The workspace pins published Effect `4.1.7` and conformance
-`0.2.0-alpha.12`. Skills fixtures use `McpServer.skill` to register the
-extension, its methods, and its resources. Tasks fixtures remain on separate
-PR #5.
+The workspace pins `effect` and `@effect/platform-bun` to `4.2.1`.
+It pins `@modelcontextprotocol/conformance` to `0.2.0-alpha.12` for the
+`2026-07-28` protocol and SEP-2640 Skills scenarios. The npm stable channel
+is `0.1.16`.
+
+On 12 December 2026, all 316 fixture and protocol combinations passed on
+Bun 1.4.4. The checker recorded 973 successful assertions and four skips.
+The skips cover headers on `initialize` and `notifications/initialized`
+in two July client fixtures. Stateless clients omit both messages.
 
 ## Direction
 
-The repository has three deliberate boundaries:
+The repository separates the runner, shared packages, and fixtures.
 
 ```txt
 .
 ├── apps/
-│   ├── cli-app/                # Stack Effect CLI template/reference
 │   └── conformance/            # Effect CLI that starts and tests scenarios
 ├── packages/
 │   ├── config-typescript/      # shared TypeScript defaults
@@ -72,8 +76,7 @@ Install the lockfile-pinned workspace dependencies:
 bun install
 ```
 
-The stacked local-development branch can switch the installed packages to a
-publish-shaped build of the sibling `open_effect` checkout:
+To test a local build from the sibling `open_effect` checkout, run
 
 ```sh
 bun run effect:local
@@ -84,8 +87,7 @@ packs `effect`, `@effect/platform-node-shared`, and `@effect/platform-bun`, then
 installs the tarballs without retaining local paths in `package.json` or
 `bun.lock`.
 
-To return to the published baseline, unapply this stacked branch and restore
-the lockfile packages:
+To restore the published packages from the lockfile, run
 
 ```sh
 bun install --force
@@ -125,26 +127,28 @@ bun run conformance:client client-tools-call-III
 ```
 
 The command builds each selected entrypoint into its own Bun bundle and
-launches it against the official runner's HTTP test servers. Nine scenarios
-have 27 applicable implementation/protocol combinations across
-`2025-11-25` and `2026-07-28`:
+launches it against the official runner's HTTP test servers. The 25 client
+fixtures cover 13 official scenarios and 36 combinations
+across `2025-06-18`, `2025-11-25`, and `2026-07-28`.
 
 | Implementation | Public API path                                                      | Combinations |
 | -------------- | -------------------------------------------------------------------- | ------------ |
-| `direct`       | Scoped `McpClient.http` and `McpClient.make`, list/call methods      | 11           |
-| `layer`        | `McpClient.layerHttp`, concurrent tool, prompt, and resource probes  | 10           |
-| `toolkit`      | `McpClient.toolkit` with prefixed tool names and model-tool dispatch | 6            |
+| `direct`       | Scoped `McpClient.http` and `McpClient.make`, list/call methods      | 17           |
+| `layer`        | `McpClient.layerHttp`, concurrent tool, prompt, and resource probes  | 12           |
+| `toolkit`      | `McpClient.toolkit` with prefixed tool names and model-tool dispatch | 7            |
 
 Each independent entrypoint lives in `scenarios/client-*/src/index.ts`, with
 its own workspace package. The unsuffixed fixture uses direct constructors,
-`-II` uses Layers, and `-III` uses toolkit dispatch where applicable. These
-21 apps cover nine official scenarios and 27 protocol combinations.
+`-II` uses Layers, and `-III` uses toolkit dispatch where applicable.
 [`apps/conformance/src/matrix/scenarios.ts`](./apps/conformance/src/matrix/scenarios.ts) maps each local
 name to the exact upstream scenario and its supported protocols. Shared runner
 configuration lives in `packages/mcp-fixture/src/client.ts`. Discovery returns complete arrays, and prompt retrieval uses
 a discovered prompt definition. The standard-header scenario exercises tool
 calls, resource reads, and prompt retrieval. The toolkit variant checks tool
 calls, JSON Schema preservation, and custom parameter headers.
+
+Both request-metadata variants advertise roots, sampling, and form
+elicitation so the checker can validate their declarations.
 
 The SEP-2322 scenario verifies that a tool call retry sends back the original
 `requestState` after an `InputRequired` response. Run it on its own with
@@ -153,9 +157,7 @@ The SEP-2322 scenario verifies that a tool call retry sends back the original
 Each run saves the bundle, build log, environment metadata, runner logs,
 raw checks, and `summary.json` under `.cache/conformance/<timestamp>-client/`.
 Client process errors and missing checker output fail the run even when
-observed checks pass. OAuth, automatic SSE retries, skills extensions,
-resource templates, and older protocol revisions are outside this fixture's
-coverage.
+observed checks pass. The inventory lists the reason for each excluded scenario.
 
 ## Use
 
@@ -163,6 +165,8 @@ List the scenarios exposed by the installed conformance runner:
 
 ```sh
 bun run conformance:list
+bun run conformance:list --client
+bun run conformance:list --requirements 2026-07-28
 ```
 
 Run one implemented fixture:
@@ -262,10 +266,17 @@ In the table, I is the unsuffixed scenario.
 | `prompts-get-simple`                   | [I](scenarios/prompts-get-simple/src/index.ts) return a string from `McpServer.prompt`. [II](scenarios/prompts-get-simple-II/src/index.ts) use `McpServer.registerPrompt`. [III](scenarios/prompts-get-simple-III/src/index.ts) construct a `GetPromptResult` with `registry.addPrompt`. [IV](scenarios/prompts-get-simple-IV/src/index.ts) compose prompt, tool, and resource layers.                                                                                                                |
 | `prompts-list`                         | [I](scenarios/prompts-list/src/index.ts) declare one prompt layer. [II](scenarios/prompts-list-II/src/index.ts) register three prompts with `McpServer.registerPrompt`. [III](scenarios/prompts-list-III/src/index.ts) supply two descriptors with `registry.addPrompt`. [IV](scenarios/prompts-list-IV/src/index.ts) compose three prompt layers with tools and resources.                                                                                                                           |
 | `resources-list`                       | [I](scenarios/resources-list/src/index.ts) declare one resource layer. [II](scenarios/resources-list-II/src/index.ts) register two resources with `McpServer.registerResource`. [III](scenarios/resources-list-III/src/index.ts) supply both descriptors with `registry.addResource`. [IV](scenarios/resources-list-IV/src/index.ts) compose resource layers with tools and prompts.                                                                                                                  |
-| `tools-call-simple-text`               | [I](scenarios/tools-call-simple-text/src/index.ts) register an explicit text result and launch the HTTP server in the entrypoint. [II](scenarios/tools-call-simple-text-II/src/index.ts) pass the registration layer to `McpServer.layerHttp` using its `registrations` option. [III](scenarios/tools-call-simple-text-III/src/index.ts) compose the text tool with other capabilities using `Layer.mergeAll`.                                                                                        |
+| `tools-call-simple-text`               | [I](scenarios/tools-call-simple-text/src/index.ts) return a string from a typed toolkit handler. [II](scenarios/tools-call-simple-text-II/src/index.ts) use `McpServer.toolSource` to dispatch the call by name through the HTTP layer's `registrations` option. [III](scenarios/tools-call-simple-text-III/src/index.ts) compose the text tool with other capabilities using `Layer.mergeAll`.                                                                                                       |
 | `server-stateless`                     | [I](scenarios/server-stateless/src/index.ts) add a tool from inside a handler with `registry.addTool`. [II](scenarios/server-stateless-II/src/index.ts) call `McpServer.registerToolkit` from the handler.                                                                                                                                                                                                                                                                                            |
 
-In Effect 4.1.4, a string returned by a resource handler inherits the registered MIME type. A tool with a typed string result can return `structuredContent` on the July 2026 adapter. Use an explicit `CallToolResult` when the example needs a particular MCP content block.
+Both stateless variants register a new prompt while the checker listens for
+`notifications/prompts/list_changed`. The session-lifecycle fixture enables
+`allowSessionTermination` so the checker can delete a session and verify
+that reusing its ID returns HTTP 404.
+
+A string returned by a resource handler inherits the registered MIME type. In Effect 4.2, a toolkit handler with a `Schema.String` success schema returns a single text block and omits `outputSchema` and `structuredContent` on every adapter.
+
+The [basic elicitation fixture](scenarios/input-required-result-basic-elicitation/src/index.ts) declares `McpSchema.InputRequired` as a toolkit failure. The handler requests a name on the first call and reads the reply from `McpRequestContext` on the second.
 
 The unsuffixed notification and multi-round input examples focus on one check. Each `-II` entrypoint defines a group of related tools so you can see how to register them together.
 
@@ -283,10 +294,8 @@ runner starts. Modern server runs select the stateless protocol directly. It rep
 adapter list configured in the fixture, and the adapter Effect actually
 negotiated.
 
-The fixture can expose the five adapters implemented by the linked Open Effect
-checkout, from `2026-07-28` through `2024-11-05`. The published dependency may
-support a smaller set; keep published-package and linked-checkout results
-separate when reporting them.
+Published Effect 4.2.1 supplies five server adapters, from `2024-11-05`
+through `2026-07-28`. The matrix selects one adapter for each server run.
 
 ```sh
 # The fixture exposes only 2025-11-25.
@@ -315,11 +324,12 @@ bun run conformance:scenario ping \
 `McpServer.layerHttp` configuration: Effect requires at least one adapter and
 selects the first configured adapter when the offered version is unavailable.
 
-The upstream runner's `--spec-version` flag filters scenario lists and suites.
-It does not force a protocol version for an explicitly named server scenario.
-This CLI instead validates the negotiated protocol against each scenario's
-local applicability metadata in
-[`apps/conformance/src/scenarios.ts`](./apps/conformance/src/scenarios.ts).
+The runner receives `--spec-version` for each revision its CLI accepts.
+March compatibility checks use `--force` to exercise operations that the
+upstream catalog first lists in June. For `2024-11-05`, the initialize
+probe verifies the selected adapter and the checker runs without an
+explicit version. In these runs the CLI validates messages against its
+November 2025 schema. Extension scenarios use `--force` with the July revision.
 
 Open a scenario in the [MCP Inspector](https://github.com/modelcontextprotocol/inspector):
 
@@ -355,99 +365,71 @@ bun run type-check
 
 ## Current coverage
 
-The full matrix runs server fixtures across their applicable protocol adapters
-and 26 client implementation/protocol combinations. Run
-`bun run conformance:all --timeout 30000` for current results. The command saves
-raw checker output, package versions, and a machine-readable summary under
-`.cache/conformance/`.
+Run `bun run conformance:coverage` to compare the fixture registry with the
+installed CLI. It lists each excluded scenario and the reason for the exclusion.
 
-These are individual scenario results, not a claim that the Effect MCP server
-conforms to a whole MCP revision.
+| Upstream catalog     | Implemented scenarios | Catalog size |
+| -------------------- | --------------------: | -----------: |
+| Server               |                    52 |           65 |
+| Client               |                    13 |           48 |
+| Authorization server |                     0 |            2 |
+
+Run `bun run conformance:all --timeout 30000` to exercise the 92 server
+fixtures across 280 adapter combinations and the 25 client fixtures across
+36 combinations. The command saves individual checker results, package
+versions, logs, and a summary under `.cache/conformance/`.
+
+The 13 server exclusions cover Tasks, resource subscriptions, and SSE
+polling. The 35 client exclusions cover OAuth flows, stateful elicitation
+defaults, and automatic SSE retries. The two authorization-server scenarios
+require a standalone OAuth server.
 
 ## Skills extension coverage
 
-Three independent fixtures exercise SEP-2640 on protocol `2026-07-28`:
+Three server fixtures exercise SEP-2640 on protocol `2026-07-28`.
 
 - `sep-2640-skills-manifest` checks the manifest resource and frontmatter.
 - `sep-2640-skills-enumeration` checks listing, retrieval, file manifests, and caching attributes.
 - `sep-2640-skills-directory` checks directory traversal, a nested reference, and invalid directory requests.
 
-Each fixture registers its files with `McpServer.skill`. Effect derives the
+Each server fixture registers its files with `McpServer.skill`. Effect derives the
 extension capabilities, resource metadata, SHA-256 digests, and byte sizes.
-Single-page catalogs satisfy the pagination checks; these fixtures do not
-exercise multiple pages or the resource and size limits.
+The fixtures use single-page catalogs.
 
-Run a fixture with the official checker:
+Four client fixtures exercise the same extension. The no-prefetch scenario
+lists skills and exits. For the other three, the server serves a file whose digest,
+size, or frontmatter differs from its listing. The client calls
+`readSkillResource` and stops at the validation error. If it accepts the
+manifest, the checker observes the attempt to read the supporting file.
+The three scenarios share the same [client workload](./packages/mcp-fixture/src/skills-client.ts).
+
+To run a server and a client example, use
 
 ```sh
 bun run conformance:all --scenario sep-2640-skills-enumeration --timeout 30000
+bun run conformance:client sep-2640-client-verify-digest
 ```
-
-The coverage inventory accounts separately for the nine Tasks fixtures on PR #5.
 
 ## Add a scenario
 
-Before implementing a fixture, inspect the official scenario's source and
-identify its exact server contract: required capability advertisement, request
-payload, response shape, notifications, and protocol-version applicability.
-Do not invent a plausible server behavior—otherwise a failure cannot tell us
-anything useful about Effect.
-
-Then:
+Read the official scenario to identify its protocol revisions, required
+capabilities, messages, and expected results.
 
 1. Create `scenarios/<scenario-name>/` with its own `package.json`,
    `tsconfig.json`, and `src/index.ts`.
-2. Build the transport with `McpServer.layerHttp` and provide it to the
-   scenario’s capability layers.
-3. Serve the router with `HttpRouter.serve`, provide the Bun listener, and
-   launch the assembled layer with `Layer.launch` and `BunRuntime.runMain`.
-4. Add the scenario name to the `scenarios` list in
-   [`apps/conformance/src/scenarios.ts`](./apps/conformance/src/scenarios.ts),
-   including only the protocol revisions to which the scenario applies.
-5. Run `bun run conformance:scenario <scenario-name> --verbose`, then add its
-   result to the coverage table above.
+2. For a server, register the features under test with `McpServer.layerHttp`
+   and start the Bun listener. For a client, connect to the runner's URL
+   using the requested protocol adapter.
+3. Register a server in [the server registry](./apps/conformance/src/scenarios.ts)
+   or a client in [the client matrix](./apps/conformance/src/matrix/scenarios.ts).
+   Include the upstream scenario ID and applicable protocols.
+4. Run `bun run conformance:coverage`, then
+   `bun run conformance:all --scenario <scenario-name>`.
 
-The `tools-list` fixture establishes the high-level `Toolkit` shape to follow
-for ordinary application tools. The content fixtures use the lower-level
-`McpServer.addTool` API intentionally: its `CallToolResult` supports MCP's
-text, image, audio, resource, and mixed-content results. The
-[tool error fixture](scenarios/tools-call-error/src/index.ts) uses a declared
+The [tools-list fixture](scenarios/tools-list/src/index.ts) shows how to
+register a typed toolkit. The [image fixture](scenarios/tools-call-image/src/index.ts)
+maps PNG bytes to an MCP image block using the toolkit's `content` option.
+The [mixed-content fixture](scenarios/tools-call-mixed-content/src/index.ts)
+constructs an explicit `McpSchema.CallToolResult`. The
+[tool error fixture](scenarios/tools-call-error/src/index.ts) declares a
 toolkit failure and lets Effect map its message into the MCP error result.
-
-## What remains
-
-### New coverage in conformance `0.2.0-alpha.11`
-
-The alpha runner adds a `2026-07-28` requirement set and scenarios that are
-absent from stable `0.1.16`. The new coverage includes stateless server
-lifecycle, caching, HTTP header validation, resource-not-found behavior, and
-input-required/MRTR flows. It also adds `server-session-lifecycle` for the
-existing stateful protocol revisions.
-
-The stacked local-Effect branch supplies the `v2026_07_28` adapter and adds an
-independent fixture for every new required July server scenario. Its focused
-results are:
-
-| Scenario group                         | Result                  |
-| -------------------------------------- | ----------------------- |
-| `caching`                              | 8/8 passing             |
-| `server-sse-multiple-streams`          | 1/1 passing             |
-| `dns-rebinding-protection`             | 2/2 passing             |
-| `sep-2164-resource-not-found`          | 4/4 passing             |
-| `input-required-result-*`              | 14/14 scenarios passing |
-| `http-header-validation`               | 14/14 passing           |
-| `http-custom-header-server-validation` | 10/10 passing           |
-| `server-stateless`                     | 29/29 passing           |
-
-The local Open Effect implementation passes every required July scenario in
-this workspace. These fixtures now cover prompt-based multi-round trips,
-tampered request-state rejection, partial Base64 wrapper handling, stateless
-metadata errors, removed methods, capability-to-handler consistency, and
-resource-not-found error data.
-
-### Still unsupported
-
-The published Effect server cannot represent `resources-subscribe`,
-`resources-unsubscribe`, or `server-sse-polling` truthfully over `layerHttp`.
-The optional `io.modelcontextprotocol/tasks` scenarios remain outside this
-workspace until Open Effect implements that extension.

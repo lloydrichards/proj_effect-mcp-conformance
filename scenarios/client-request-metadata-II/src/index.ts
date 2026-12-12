@@ -15,6 +15,7 @@ const main = Effect.gen(function* () {
     url,
     protocol,
     timeout: "10 seconds",
+    capabilities: { roots: {}, sampling: {}, elicitation: { form: {} } },
   }).pipe(Layer.provide(FetchHttpClient.layer));
   yield* workload.pipe(Effect.provide(ClientLive));
 });
